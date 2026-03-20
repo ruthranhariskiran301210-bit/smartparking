@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rudona Mall | Smart Parking</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Montserrat:wght@300;600&family=Cormorant+Garamond&display=swap" rel="stylesheet">
+<style>
+:root {
+    --gold: #f1c40f;
+    --red: #e74c3c;
+    --green: rgba(46, 204, 113, 0.6);
+    --glass: rgba(255, 255, 255, 0.1);
+}
+body {
+    background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)),
+                url('https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80');
+    background-size: cover; background-position:center;
+    color:white; font-family:'Montserrat',sans-serif;
+    margin:0; display:flex; flex-direction:column;
+    align-items:center; min-height:100vh; padding:20px;
+}
+.glass-card { background: var(--glass); backdrop-filter: blur(15px);
+    border:1px solid rgba(255,255,255,0.2); border-radius:20px;
+    padding:25px; width:100%; max-width:400px; text-align:center; margin-bottom:20px;
+}
+.small-box { padding:3px 8px; max-width:180px; border-radius:15px; }
+header h1 { font-family:'Playfair Display', serif; letter-spacing:6px; margin:0; font-size:2rem;}
+header p { font-size:0.8rem; opacity:0.7; margin-top:5px;}
+.parking-grid { display:grid; grid-template-columns:repeat(2, auto); gap:20px; justify-content:center; margin:20px 0; }
+.spot { width:120px; padding:20px 0; font-size:1.8rem; border-radius:15px; text-align:center; cursor:not-allowed; font-weight:600; transition:all 0.3s ease; user-select:none;}
+.available { background: var(--green); color:white; cursor:not-allowed;}
+.reserved { background: rgba(241,196,15,0.4); color:var(--gold); border:1px solid var(--gold); cursor:not-allowed;}
+.parked { background: rgba(231,76,60,0.4); color:var(--red); cursor:not-allowed;}
+.legend { font-size:0.7rem; text-align:center; margin-bottom:20px;}
+.status-info { font-size:1.1rem; margin-top:10px; min-height:1.2rem; color:white; font-family:'Cormorant Garamond', serif; font-style:italic;}
+footer { font-size:0.5rem; letter-spacing:2px; text-transform:uppercase; margin-top:20px; opacity:0.8; line-height:1.6; text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="glass-card">
+    <header>
+        <h1>WELCOME</h1>
+        <p>to</p>
+        <h1>RUDONA MALL</h1>
+        <p>See Available Parking Spots in Real-Time 🔒</p>
+    </header>
+</div>
+
+<div class="parking-grid" id="grid">
+    <div class="spot available" id="A1">A1</div>
+    <div class="spot available" id="B1">B1</div>
+    <div class="spot available" id="A2">A2</div>
+    <div class="spot available" id="B2">B2</div>
+    <div class="spot available" id="A3">A3</div> <!-- visual only -->
+    <div class="spot available" id="B3">B3</div>
+</div>
+
+<div class="legend">
+    <span style="color: var(--red)">●</span> PARKED &nbsp;
+    <span style="color: var(--gold)">●</span> RESERVED &nbsp;
+    <span style="color: var(--green)">●</span> AVAILABLE
+</div>
+
+<div class="glass-card small-box">
+    <div class="status-info" id="status-text">Loading map...</div>
+</div>
+
+<footer>
+    Reserve your spot at the gate using the keypad. Enter your parking spot along with "#" to confirm it.
+</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-database.js";
+
+// Firebase config (your project)
+const firebaseConfig = {
+  apiKey: "AIzaSyBBaTbiTqYYmAx6oBG9vCmz5k0JCh3mJR0",
+  authDomain: "smartparking-dca3b.firebaseapp.com",
+  databaseURL: "https://smartparking-dca3b-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "smartparking-dca3b",
+  storageBucket: "smartparking-dca3b.appspot.com",
+  messagingSenderId: "803485073299",
+  appId: "1:803485073299:web:fd8520c1aae428eae1f266"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// Slots
+const slots = ['A1','B1','A2','B2','A3','B3'];
+
+// Robust normalize function
+function normalizeStatus(status) {
+  if (!status) return "AVAILABLE";
+  status = status.toString().trim().toUpperCase();
+  if (status === "PARKED") return "PARKED";
+  if (status === "RESERVED") return "RESERVED";
+  return "AVAILABLE";
+}
+
+// Real-time listener
+const parkingRef = ref(db, 'parking');
+onValue(parkingRef, (snapshot) => {
+  const data = snapshot.val() || {};
+  console.clear();
+  console.log("Firebase data received:", data);
+
+  let availableCount = 0;
+
+  slots.forEach(id => {
+    const el = document.getElementById(id);
+    const status = (id === "A3") ? "AVAILABLE" : normalizeStatus(data[id]);
+    el.className = 'spot ' + status.toLowerCase();
+    if(status === "AVAILABLE") availableCount++;
+    console.log(`Slot ${id}: raw='${data[id]}' normalized='${status}' → class='${el.className}'`);
+  });
+
+  document.getElementById('status-text').innerText =
+      availableCount ? `${availableCount} spots available` : "No spots available";
+});
+</script>
+
+</body>
+</html>
